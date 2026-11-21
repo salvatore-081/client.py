@@ -38,6 +38,7 @@ __all__ = [
     "AutoEmptyEvent",
     "BatteryEvent",
     "CachedMapInfoEvent",
+    "CleanJobEvent",
     "CleanJobStatus",
     "CleanLogEntry",
     "EfficiencyMode",
@@ -232,6 +233,20 @@ class StateEvent(Event):
     """State event representation."""
 
     state: State
+
+
+@dataclass(frozen=True)
+class CleanJobEvent(Event):
+    """Whether a cleaning job is in progress.
+
+    Unlike StateEvent, a job stays active while the robot is back at the
+    station in the middle of it (emptying the dustbin, washing the mop,
+    recharging), and ends only when the robot reports the job as finished.
+    """
+
+    active: bool
+    job_id: str | None = None
+    job_type: str | None = None
 
 
 @dataclass(frozen=True)

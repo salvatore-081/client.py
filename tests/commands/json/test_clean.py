@@ -10,6 +10,7 @@ from deebot_client.commands.json.clean import (
     Clean,
     CleanArea,
     CleanAreaV2,
+    CleanRoomsV2,
     CleanV2,
     GetCleanInfoV2,
 )
@@ -164,3 +165,37 @@ async def test_CleanArea(
     command: CleanArea | CleanAreaV2, args: dict[str, str]
 ) -> None:
     await assert_execute_command(command, args)
+
+
+@pytest.mark.parametrize(
+    ("rooms", "value"),
+    [([2], "1,2"), ([5, 8], "1,5;1,8"), ([3.0], "1,3")],
+    ids=["one room", "two rooms in order", "float id"],
+)
+async def test_CleanRoomsV2(rooms: list[int | float], value: str) -> None:
+    await assert_execute_command(
+        CleanRoomsV2(rooms),
+        {"act": "start", "content": {"type": "freeClean", "value": value}},
+    )
+
+
+@pytest.mark.parametrize(
+    "state", [None, State.CLEANING, State.PAUSED, State.DOCKED, State.IDLE]
+)
+async def test_CleanRoomsV2_always_starts(
+    authenticator: Authenticator,
+    api_device_info: ApiDeviceInfo,
+    state: State | None,
+) -> None:
+    """A room clean always sends "start" with the rooms, even while paused."""
+    event_bus = Mock(spec_set=EventBus)
+    event_bus.get_last_event.return_value = (
+        StateEvent(state) if state is not None else None
+    )
+    command = CleanRoomsV2([2])
+
+    await command.execute(authenticator, api_device_info, event_bus)
+
+    assert isinstance(command._args, dict)
+    assert command._args["act"] == "start"
+    assert command._args["content"] == {"type": "freeClean", "value": "1,2"}

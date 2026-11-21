@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING, Any
 import pytest
 
 from deebot_client.commands.json.work_state import GetWorkState
-from deebot_client.events import StateEvent
+from deebot_client.events import CleanJobEvent, StateEvent
 from deebot_client.events.station import State as StationState, StationEvent
 from deebot_client.message import HandlingResult, HandlingState
 from deebot_client.models import State as RobotState
@@ -15,6 +15,15 @@ from . import assert_command
 
 if TYPE_CHECKING:
     from deebot_client.events.base import Event
+
+
+def _job_event(robot_state: str, additional_content: dict[str, Any]) -> CleanJobEvent:
+    clean_state = additional_content.get("cleanState", {})
+    return CleanJobEvent(
+        active=robot_state == "cleaning",
+        job_id=clean_state.get("cid"),
+        job_type=clean_state.get("type"),
+    )
 
 
 @pytest.mark.parametrize(
@@ -132,7 +141,11 @@ async def test_GetWorkState(
             }
         )
     )
-    await assert_command(GetWorkState(), json, (firmware_event, *expected))
+    await assert_command(
+        GetWorkState(),
+        json,
+        (firmware_event, _job_event(robot_state, additional_content), *expected),
+    )
 
 
 @pytest.mark.parametrize(
