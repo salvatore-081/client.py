@@ -113,6 +113,42 @@ class CleanAreaV2(CleanV2):
         return args
 
 
+class CleanRoomsV2(CleanV2):
+    """Clean rooms with freeClean, as the official app does on newer models.
+
+    The value has one "type,id" element per room, separated by ";"; the type
+    of a room element is 1 (custom areas use 3). The number of cleanings is a
+    separate setting (setCleanCount), not part of the value.
+    """
+
+    _ROOM = 1
+
+    def __init__(self, rooms: list[int | float]) -> None:
+        self._additional_content = {
+            "type": CleanMode.FREE_CLEAN.value,
+            "value": ";".join(f"{self._ROOM},{int(room)}" for room in rooms),
+        }
+        super().__init__(CleanAction.START)
+
+    async def _execute(
+        self,
+        authenticator: Authenticator,
+        device_info: ApiDeviceInfo,
+        event_bus: EventBus,
+    ) -> tuple[HandlingResult, dict[str, Any]]:
+        """Execute command.
+
+        Always send "start": a resume while paused would drop the rooms.
+        """
+        return await super(Clean, self)._execute(authenticator, device_info, event_bus)
+
+    def _get_args(self, action: CleanAction) -> dict[str, Any]:
+        args = super()._get_args(action)
+        if action == CleanAction.START:
+            args["content"].update(self._additional_content)
+        return args
+
+
 class GetCleanInfo(JsonCommandWithMessageHandling, MessageBodyDataDict):
     """Get clean info command."""
 

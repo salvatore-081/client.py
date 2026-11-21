@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from deebot_client.events import StateEvent
+from deebot_client.events import CleanJobEvent, StateEvent
 from deebot_client.events.station import State as StationState, StationEvent
 from deebot_client.message import HandlingResult, MessageBodyDataDict
 from deebot_client.models import State as RobotState
@@ -45,7 +45,8 @@ class OnWorkState(MessageBodyDataDict):
 
         :return: A message response
         """
-        robot_state = data.get("robotState", {}).get("state")
+        robot = data.get("robotState", {})
+        robot_state = robot.get("state")
         station_state = data.get("stationState", {}).get("state")
 
         robot_status, station_status = _WORK_STATE_2_EVENTS.get(robot_state, {}).get(
@@ -58,6 +59,16 @@ class OnWorkState(MessageBodyDataDict):
         if data.get("paused") == 1:
             robot_status = RobotState.PAUSED
 
+        if robot_state in _WORK_STATE_2_EVENTS:
+            clean_state = robot.get("cleanState") or {}
+            job_id = clean_state.get("cid")
+            event_bus.notify(
+                CleanJobEvent(
+                    active=robot_state == "cleaning",
+                    job_id=str(job_id) if job_id is not None else None,
+                    job_type=clean_state.get("type"),
+                )
+            )
         if robot_status is not None:
             event_bus.notify(StateEvent(robot_status))
         if station_status is not None:

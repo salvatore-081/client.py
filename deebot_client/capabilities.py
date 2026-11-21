@@ -18,6 +18,7 @@ from deebot_client.events import (
     CarpetAutoFanBoostEvent,
     ChildLockEvent,
     CleanCountEvent,
+    CleanJobEvent,
     CleanLogEvent,
     CleanPreferenceEvent,
     ContinuousCleaningEvent,
@@ -151,6 +152,7 @@ class CapabilityClean:
     action: CapabilityCleanAction
     continuous: CapabilitySetEnable[ContinuousCleaningEvent] | None = None
     count: CapabilitySet[CleanCountEvent, [int]] | None = None
+    job: CapabilityEvent[CleanJobEvent] | None = None
     log: CapabilityEvent[CleanLogEvent] | None = None
     preference: CapabilitySetEnable[CleanPreferenceEvent] | None = None
     work_mode: CapabilitySetTypes[WorkModeEvent, [WorkMode | str], WorkMode] | None = (
